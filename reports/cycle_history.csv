@@ -1,1 +1,2 @@
 cycle_id,timestamp_utc,hypothesis_id,hypothesis_title,oos_events,oos_pf,oos_net_expectancy_pct,oos_t_stat,max_tail_loss_pct,control_diff_pct,verdict,notes
+20261230_204627_4cecf2,2026-12-30 20:50 UTC,MICRO_RVOL_IGNITION_V1,Dormant Low-Float Extreme RVOL Ignition with No Recent Dilution,60,2.960,8.360,3.31,-21.90,6.890,REJECT,"HARD REJECT (synthetic/random code detected: ['\\bnp\\.random\\.', '\\brandom\\.(gauss|normalvariate|uniform|randint|choice|seed)\\b']). The backtest script correctly enforces zero look-ahead bias (si"
