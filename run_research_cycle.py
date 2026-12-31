@@ -302,7 +302,8 @@ STRICT REQUIREMENTS:
 4. **Sample & Split:** Test across 2022–2026, split into **In-Sample (2022–2024)** and **Out-of-Sample Holdout (2025–2026)** on real U.S. micro-caps (`$1 <= Price <= $25`, baseline ADV `< $15M`).
 5. **Micro-Cap Slippage & Tail Risk:** Deduct **`25–40 bps` round-trip slippage** (`0.25%–0.40%`). Simulate a `< $2,000` long-only Fidelity cash account ($0 commissions, no margin, T+1 settled cash, `$80–$500` per position). Report **`max_single_trade_tail_loss_pct`**.
 6. **Matched Control Group:** Compute matched non-event calendar control return on the same tickers/holding period.
-7. **Output:** Write structured JSON to `workspace/backtest_output.json` with keys:
+7. **Speed Limit (< 120s):** `workspace/run_test.py` MUST finish execution in under 120 seconds. Batch `yf.download` in 1-2 calls for 40-80 micro-cap tickers (never loop `yf.download` one ticker at a time) and cap SEC EDGAR EFTS/submissions calls to <= 60 requests.
+8. **Output:** Write structured JSON to `workspace/backtest_output.json` with keys:
    - `hypothesis_id`
    - `in_sample`: `{{ "events": int, "win_rate_pct": float, "gross_expectancy_pct": float, "net_expectancy_pct": float, "net_profit_factor": float, "t_stat": float, "max_single_trade_tail_loss_pct": float, "control_diff_pct": float }}`
    - `out_of_sample`: `{{ "events": int, "win_rate_pct": float, "gross_expectancy_pct": float, "net_expectancy_pct": float, "net_profit_factor": float, "max_drawdown_pct": float, "max_single_trade_tail_loss_pct": float, "t_stat": float, "control_return_pct": float, "control_diff_pct": float }}`
@@ -310,7 +311,7 @@ STRICT REQUIREMENTS:
 
 Run `{sys.executable} workspace/run_test.py` and verify `workspace/backtest_output.json` is written cleanly."""
 
-    run_nanobot_stage(nanobot_bin, config_path, cycle_id, "quant", quant_prompt, timeout_sec=600)
+    run_nanobot_stage(nanobot_bin, config_path, cycle_id, "quant", quant_prompt, timeout_sec=360)
     if not BACKTEST_OUT_PATH.exists() and RUN_TEST_PATH.exists():
         print("[QUANT] Running workspace/run_test.py fallback execution...")
         subprocess.run([sys.executable, str(RUN_TEST_PATH)], cwd=str(REPO_ROOT), check=True, timeout=300)
