@@ -2,7 +2,7 @@ name: Autonomous Micro-Cap Float & Supply-Shock Research
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '51 * * * *'
   workflow_dispatch:
 
 concurrency:
