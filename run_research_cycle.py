@@ -57,6 +57,7 @@ SYNTHETIC_PATTERNS = [
     r"\bmock_data\b",
     r"max\([^)]*,\s*(60|65|150|200)\s*\)",
     r"\belse\s+(1\.[234]\d*|2\.[01]\d*|0\.[23]\d*|65|60|150)\b",
+    r"\.get_loc\([^)]*method=",
 ]
 
 
@@ -164,6 +165,8 @@ def enforce_gates_and_record(
     oos_t = float(oos.get("t_stat", 0.0) or 0.0)
     max_tail = float(oos.get("max_single_trade_tail_loss_pct", -999.0) or -999.0)
     ctrl_diff = float(oos.get("control_diff_pct", -999.0) or -999.0)
+    top1_share = oos.get("top1_trade_profit_share", None)
+    bad_concentration = (top1_share is not None) and (float(top1_share) > 0.40)
 
     synth_hits = detect_synthetic_code(RUN_TEST_PATH)
     has_leakage = bool(audit.get("leakage_or_bug_found", False)) or bool(synth_hits)
@@ -171,8 +174,9 @@ def enforce_gates_and_record(
         (oos_events >= 60)
         and (oos_pf >= 1.30)
         and (oos_exp > 0.0)
-        and (oos_t >= 2.0)
+        and (oos_t >= 2.5)
         and (ctrl_diff >= 0.25)
+        and (not bad_concentration)
         and (not has_leakage)
         and (str(audit.get("verdict", "")).upper() == "PASS")
     )
@@ -308,6 +312,7 @@ STRICT REQUIREMENTS:
 8. **Output:** Write structured JSON to `workspace/backtest_output.json` with keys:
    - `hypothesis_id`
    - `in_sample`: `{{ "events": int, "win_rate_pct": float, "gross_expectancy_pct": float, "net_expectancy_pct": float, "net_profit_factor": float, "t_stat": float, "max_single_trade_tail_loss_pct": float, "control_diff_pct": float }}`
+   - Note: compute `t_stat` using **entry-date clustered returns** (group same-day trades into daily portfolio returns so correlated events on the same day are not treated as independent) and include `top1_trade_profit_share` (fraction of total OOS net profit from the single best trade; must be `<= 0.40`). Also use `index.searchsorted(...)` instead of deprecated `get_loc(..., method=...)`.
    - `out_of_sample`: `{{ "events": int, "win_rate_pct": float, "gross_expectancy_pct": float, "net_expectancy_pct": float, "net_profit_factor": float, "max_drawdown_pct": float, "max_single_trade_tail_loss_pct": float, "t_stat": float, "control_return_pct": float, "control_diff_pct": float }}`
    - `cash_account_sim`: `{{ "starting_capital": 2000.0, "ending_equity": float, "net_cagr_pct": float, "feasible_trades": int }}`
 
@@ -331,7 +336,8 @@ Inspect BOTH:
 HARD KILL GATES (REJECT if ANY fails):
 - Out-of-sample (2025–2026) independent events `< 60`
 - Out-of-sample Net Profit Factor `< 1.30` (after 25–40 bps slippage)
-- Out-of-sample Net Expectancy `<= 0` OR `t-stat < 2.0`
+- Out-of-sample Net Expectancy `<= 0` OR date-clustered `t-stat < 2.5`
+- Single best OOS trade accounts for `> 40%` of total OOS net profit (`top1_trade_profit_share > 0.40`), OR any unverified split-adjusted return glitch (`|trade_return| > 200%`)
 - Fails to beat matched non-event calendar control group by at least `+0.25%` per trade
 - ANY reverse-split price artifact, look-ahead leakage, or synthetic/random data fallback in `workspace/run_test.py`.
 
